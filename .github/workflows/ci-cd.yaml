@@ -9,6 +9,9 @@ jobs:
   build-and-push:
     runs-on: self-hosted
 
+    env:
+      KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+
     steps:
       - name: Checkout source code
         uses: actions/checkout@v4
@@ -25,3 +28,15 @@ jobs:
           context: .
           push: true
           tags: vamshiyalla/wisecow:${{ github.sha }}
+
+      - name: Deploy to Kubernetes
+        run: |
+          kubectl set image deployment/wisecow \
+            wisecow=vamshiyalla/wisecow:${{ github.sha }}
+
+          kubectl rollout status deployment/wisecow --timeout=180s
+
+      - name: Verify deployment
+        run: |
+          kubectl get deployment wisecow
+          kubectl get pods -o wide
